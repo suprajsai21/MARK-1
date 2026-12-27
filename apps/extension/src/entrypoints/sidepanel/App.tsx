@@ -40,7 +40,6 @@ const STATE_COPY: Record<PanelState['kind'], string> = {
 export function App({ state, onSignIn, onSignOut, onRetry }: AppProps): JSX.Element {
   const [current, setCurrent] = useState<PanelState>(state);
   const [accessGranted, setAccessGranted] = useState(state.kind === 'ready' && state.entitled === true);
-  const [tabUrl, setTabUrl] = useState<string | null>(null);
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
   const [approved, setApproved] = useState(false);
@@ -56,9 +55,6 @@ export function App({ state, onSignIn, onSignOut, onRetry }: AppProps): JSX.Elem
   useEffect(() => {
     setCurrent(state);
     setAccessGranted(state.kind === 'ready' && state.entitled === true);
-    void chrome.tabs.query({ active: true, currentWindow: true }).then((tabs) => {
-      setTabUrl(tabs[0]?.url ?? null);
-    });
     void chrome.runtime.sendMessage({ type: 'GET_STATE' })
       .then((result: unknown) => {
         const next = panelStateFromAuthResponse(result);
@@ -111,8 +107,8 @@ export function App({ state, onSignIn, onSignOut, onRetry }: AppProps): JSX.Elem
   };
 
   const capture = async () => {
-    if (!tabUrl) return;
-    const result = await chrome.runtime.sendMessage({ type: 'CAPTURE_QUESTION', pageUrl: tabUrl });
+    const tabUrl = await activeTabUrl();
+    const result = tabUrl ? await chrome.runtime.sendMessage({ type: 'CAPTURE_QUESTION', pageUrl: tabUrl }) : null;
     const prompt = normalizeCapturedPrompt(result);
     if (prompt) {
       setQuestion(prompt);
@@ -298,6 +294,7 @@ export function App({ state, onSignIn, onSignOut, onRetry }: AppProps): JSX.Elem
                 disabled={!approved}
                 onClick={async () => {
                   let inserted = false;
+                  const tabUrl = await activeTabUrl();
                   if (tabUrl) {
                     try {
                       const result = await chrome.runtime.sendMessage({
@@ -349,6 +346,12 @@ export function App({ state, onSignIn, onSignOut, onRetry }: AppProps): JSX.Elem
       </footer>
     </main>
   );
+}
+
+/** Read when needed, because the panel stays open while the user changes tabs. Null for pages the extension can't access. */
+async function activeTabUrl(): Promise<string | null> {
+  const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+  return tabs[0]?.url ?? null;
 }
 
 /**

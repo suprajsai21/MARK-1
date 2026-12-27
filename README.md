@@ -4,7 +4,7 @@ A browser extension for coding practice. You give it a practice question, and it
 
 The extension comes with a web portal and an API for accounts, a one-time payment and access control.
 
-**Status:** a working codebase, not a launched product. The tests pass, but it isn't deployed or in any extension store. See [What doesn't work yet](#what-doesnt-work-yet).
+**Status:** a working codebase, not a launched product. You can try the [practice page](https://mark-1-web.pages.dev/practice), but the live portal has no API behind it, so accounts and payments don't work there. The extension isn't in any store. See [What doesn't work yet](#what-doesnt-work-yet).
 
 ## Use it for practice only
 

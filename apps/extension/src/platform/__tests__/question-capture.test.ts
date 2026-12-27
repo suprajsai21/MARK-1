@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { captureQuestion, MINIMUM_CAPTURE_LENGTH } from '../question-capture.js';
+import { createPracticeAdapter } from '../adapters/practice.js';
 import type { PageCaptureResult, PlatformAdapter } from '../types.js';
 
 function adapterFor(result: PageCaptureResult): PlatformAdapter {
@@ -23,11 +24,26 @@ function captureFrom(result: PageCaptureResult) {
   return {
     pageUrl: 'https://practice.example/lesson/1',
     adapters: [adapterFor(result)],
-    runInPage: async (fn: () => PageCaptureResult) => fn(),
+    runInPage: async (fn: () => PageCaptureResult | null) => fn(),
   };
 }
 
 describe('question capture', () => {
+  it('still works when only the function source reaches the page, as in a real browser', async () => {
+    const prompt = document.createElement('div');
+    prompt.className = 'question-prompt';
+    prompt.innerText = 'Reverse the letters of a word.';
+    document.body.replaceChildren(prompt);
+
+    const draft = await captureQuestion({
+      pageUrl: 'http://localhost:5173/practice',
+      adapters: [createPracticeAdapter('http://localhost:5173')],
+      runInPage: async (fn) => new Function(`return (${fn.toString()})()`)() as PageCaptureResult | null,
+    });
+
+    expect(draft?.prompt).toBe('Reverse the letters of a word.');
+  });
+
   it('returns nothing when there is no adapter for the page', async () => {
     await expect(captureQuestion({
       pageUrl: 'https://unknown.example/lesson',

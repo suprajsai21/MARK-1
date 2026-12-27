@@ -14,6 +14,7 @@ export type PlatformAdapter = {
   id: string;
   origin: string;
   mode: 'capture' | 'manual';
+  /** Sent to the tab as source text, so it must not use anything outside its own body. */
   pageCapture: () => PageCaptureResult | null;
   pageInsert: (text: string) => boolean;
   /** Missing or incomplete readiness keeps the adapter disabled. */

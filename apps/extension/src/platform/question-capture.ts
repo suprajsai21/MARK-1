@@ -18,25 +18,23 @@ function normalize(text: string): string {
 /**
  * Capture is opt-in, per-adapter, and per-origin. The page function is supplied
  * by the adapter but executed by the caller inside the tab, so this module
- * never touches the DOM itself. Anything unexpected (no adapter, foreign
+ * never touches the DOM itself. The browser sends only the function's source to
+ * the tab, so it is passed as is: a wrapper here would refer to variables that
+ * don't exist in the page. Anything unexpected (no adapter, foreign
  * origin, thin content, adapter failure) yields null so the panel falls back to
  * the manual paste path.
  */
 export async function captureQuestion(input: {
   pageUrl: string;
   adapters: readonly PlatformAdapter[];
-  runInPage: (fn: () => PageCaptureResult) => Promise<PageCaptureResult | undefined>;
+  runInPage: (fn: () => PageCaptureResult | null) => Promise<PageCaptureResult | null | undefined>;
 }): Promise<CaptureDraft | null> {
   const adapter = resolveAdapterForUrl({ adapters: input.adapters }, input.pageUrl);
   if (!adapter || adapter.mode !== 'capture') return null;
 
-  let captured: PageCaptureResult | undefined;
+  let captured: PageCaptureResult | null | undefined;
   try {
-    captured = await input.runInPage(() => {
-      const result = adapter.pageCapture();
-      if (!result) throw new Error('CAPTURE_UNAVAILABLE');
-      return result;
-    });
+    captured = await input.runInPage(adapter.pageCapture);
   } catch {
     return null;
   }

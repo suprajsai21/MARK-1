@@ -1,4 +1,4 @@
-FROM node:22.20.0-alpine AS build
+FROM node:24.19.0-alpine AS build
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
 WORKDIR /app
@@ -13,7 +13,7 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm --filter @mark-1/contracts build && pnpm --filter @mark-1/db build && pnpm --filter @mark-1/api build
 
-FROM node:22.20.0-alpine AS runtime
+FROM node:24.19.0-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /app /app

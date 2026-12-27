@@ -17,7 +17,7 @@
 
 ## 4. Technology Stack & Commands
 - **Monorepo:** pnpm workspace managed with Corepack. Always run package manager commands using `corepack pnpm`.
-- **Backend:** Node.js 22 LTS, Fastify 5, Prisma 6.19.0 with PostgreSQL (Neon serverless).
+- **Backend:** Node.js 24 LTS (24.7 or newer, for `crypto.argon2`), Fastify 5, Prisma 6.19.0 with PostgreSQL (Neon serverless).
 - **Frontend:** React 19, Vite 7, Tailwind CSS, TypeScript.
 - **Browser Extension:** Chrome MV3 via WXT framework, background service worker, sidepanel UI.
 - **Testing:** Vitest for unit/integration tests, Playwright for E2E release gates.

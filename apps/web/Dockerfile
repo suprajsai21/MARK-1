@@ -1,4 +1,4 @@
-FROM node:22.20.0-alpine AS build
+FROM node:24.19.0-alpine AS build
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
 WORKDIR /app

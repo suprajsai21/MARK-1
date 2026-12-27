@@ -1,73 +1,43 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { PRACTICE_PROBLEMS } from './problems.js';
+import { runTests, type RunOutcome, type Sandbox } from './run-code.js';
 
-type PracticeProblem = {
-  id: string;
-  title: string;
-  difficulty: 'Easy' | 'Medium' | 'Hard';
-  description: string;
-  starterCode: string;
-  sampleInput: string;
-  sampleOutput: string;
-  constraints: string;
-};
-
-const SAMPLE_PROBLEMS: PracticeProblem[] = [
-  {
-    id: 'two-sum',
-    title: 'Two Sum',
-    difficulty: 'Easy',
-    description:
-      'Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target. You may assume that each input would have exactly one solution, and you may not use the same element twice. You can return the answer in any order.',
-    starterCode: 'def twoSum(nums: list[int], target: int) -> list[int]:\n    # Write your solution here\n    pass\n',
-    sampleInput: 'nums = [2,7,11,15], target = 9',
-    sampleOutput: '[0,1] (because nums[0] + nums[1] == 9)',
-    constraints: '2 <= nums.length <= 10^4, -10^9 <= nums[i] <= 10^9, exactly one valid answer exists.',
-  },
-  {
-    id: 'reverse-string',
-    title: 'Reverse String',
-    difficulty: 'Easy',
-    description:
-      'Write a function that reverses a string. The input string is given as an array of characters s. You must do this by modifying the input array in-place with O(1) extra memory.',
-    starterCode: 'def reverseString(s: list[str]) -> None:\n    # Do not return anything, modify s in-place instead.\n    pass\n',
-    sampleInput: 's = ["h","e","l","l","o"]',
-    sampleOutput: '["o","l","l","e","h"]',
-    constraints: '1 <= s.length <= 10^5, s[i] is a printable ascii character.',
-  },
-  {
-    id: 'valid-palindrome',
-    title: 'Valid Palindrome',
-    difficulty: 'Easy',
-    description:
-      'A phrase is a palindrome if, after converting all uppercase letters into lowercase letters and removing all non-alphanumeric characters, it reads the same forward and backward. Alphanumeric characters include letters and numbers. Given a string s, return true if it is a palindrome, or false otherwise.',
-    starterCode: 'def isPalindrome(s: str) -> bool:\n    # Write your solution here\n    pass\n',
-    sampleInput: 's = "A man, a plan, a canal: Panama"',
-    sampleOutput: 'true (Explanation: "amanaplanacanalpanama" is a palindrome)',
-    constraints: '1 <= s.length <= 2 * 10^5, s consists only of printable ASCII characters.',
-  },
-];
-
-export function PracticePage({ onBack }: { onBack?: () => void }) {
-  const [selectedId, setSelectedId] = useState<string>(SAMPLE_PROBLEMS[0]!.id);
-  const currentProblem = SAMPLE_PROBLEMS.find((p) => p.id === selectedId) || SAMPLE_PROBLEMS[0]!;
+export function PracticePage({ onBack, sandbox }: { onBack?: () => void; sandbox?: Sandbox }) {
+  const [selectedId, setSelectedId] = useState<string>(PRACTICE_PROBLEMS[0]!.id);
+  const currentProblem = PRACTICE_PROBLEMS.find((p) => p.id === selectedId) || PRACTICE_PROBLEMS[0]!;
   const [editorText, setEditorText] = useState<string>(currentProblem.starterCode);
-  const [testOutput, setTestOutput] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<RunOutcome | null>(null);
+  const [running, setRunning] = useState(false);
+  // Changes whenever the code or problem does, so a late result is never shown for newer code.
+  const runId = useRef(0);
+
+  const clearRun = () => {
+    runId.current += 1;
+    setOutcome(null);
+    setRunning(false);
+  };
+
+  const updateCode = (code: string) => {
+    setEditorText(code);
+    clearRun();
+  };
 
   const handleSelectProblem = (id: string) => {
     setSelectedId(id);
-    const prob = SAMPLE_PROBLEMS.find((p) => p.id === id);
+    const prob = PRACTICE_PROBLEMS.find((p) => p.id === id);
     if (prob) {
-      setEditorText(prob.starterCode);
-      setTestOutput(null);
+      updateCode(prob.starterCode);
     }
   };
 
-  const runSample = () => {
-    if (editorText.includes('pass') || !editorText.trim()) {
-      setTestOutput('⚠️ Solution is incomplete. Try generating a solution using the MARK-1 extension sidepanel!');
-    } else {
-      setTestOutput('✓ Code executed against sample tests! All sample assertions passed.');
-    }
+  const runCode = async () => {
+    clearRun();
+    const id = runId.current;
+    setRunning(true);
+    const result = await runTests(currentProblem, editorText, sandbox);
+    if (id !== runId.current) return;
+    setOutcome(result);
+    setRunning(false);
   };
 
   return (
@@ -92,7 +62,7 @@ export function PracticePage({ onBack }: { onBack?: () => void }) {
       </header>
 
       <div className="problem-selector-tabs">
-        {SAMPLE_PROBLEMS.map((problem) => (
+        {PRACTICE_PROBLEMS.map((problem) => (
           <button
             key={problem.id}
             type="button"
@@ -111,6 +81,9 @@ export function PracticePage({ onBack }: { onBack?: () => void }) {
               {currentProblem.title}
             </h2>
             <p className="problem-desc">{currentProblem.description}</p>
+            <p className="problem-desc">
+              Write it in JavaScript as <code>{currentProblem.signature}</code>.
+            </p>
             <div className="sample-block">
               <strong>Sample Input:</strong> <code>{currentProblem.sampleInput}</code>
               <br />
@@ -129,12 +102,12 @@ export function PracticePage({ onBack }: { onBack?: () => void }) {
               <button
                 type="button"
                 className="action secondary compact"
-                onClick={() => setEditorText(currentProblem.starterCode)}
+                onClick={() => updateCode(currentProblem.starterCode)}
               >
                 Reset
               </button>
-              <button type="button" className="action compact" onClick={runSample}>
-                Run Code
+              <button type="button" className="action compact" disabled={running} onClick={() => void runCode()}>
+                {running ? 'Running…' : 'Run Code'}
               </button>
             </div>
           </div>
@@ -147,17 +120,26 @@ export function PracticePage({ onBack }: { onBack?: () => void }) {
             data-testid="code-editor"
             className="code-editor"
             value={editorText}
-            onChange={(e) => setEditorText(e.target.value)}
+            onChange={(e) => updateCode(e.target.value)}
             placeholder="Write or insert your code solution here..."
             rows={14}
             spellCheck={false}
           />
 
-          {testOutput && (
-            <div className={`test-output ${testOutput.startsWith('✓') ? 'success' : 'pending'}`}>
-              {testOutput}
-            </div>
-          )}
+          <div role="status">
+            {outcome && (
+              <div className={`test-output ${outcome.kind === 'passed' ? 'success' : 'pending'}`}>
+                {outcome.kind === 'passed' && <>✓ Passed all {outcome.total} tests.</>}
+                {outcome.kind === 'error' && outcome.message}
+                {outcome.kind === 'failed' && (
+                  <>
+                    Passed {outcome.passed} of {outcome.total} tests. For input <code>{outcome.input}</code>, expected{' '}
+                    <code>{outcome.expected}</code> but got <code>{outcome.actual}</code>.
+                  </>
+                )}
+              </div>
+            )}
+          </div>
         </section>
       </div>
     </div>
